@@ -179,7 +179,7 @@ class LienzoView(
             val bmp = if (nombre.isEmpty()) null else bitmap(nombre)
             if (bmp != null) {
                 pincel.color = Color.WHITE
-                pincel.isFilterBitmap = false
+                pincel.isFilterBitmap = bmp.width > 64 || bmp.height > 64
                 if (!visible) pincel.alpha = 90
                 c.drawBitmap(bmp, null, RectF(b[0], b[1], b[2], b[3]), pincel)
             } else {

@@ -139,7 +139,7 @@ class ChispaGame(private val rutaBase: String, private val interno: Boolean) : A
         }
 
         interprete?.let { ip ->
-            for (td in ip.textos()) textos.dibujar(batch, base, td)
+            for (td in ip.textos()) textos.dibujar(batch, base, td, escalaPantalla())
         }
         val tv = if (proyecto?.mostrarVariables == false) null else interprete?.textoVariables()
         if (!tv.isNullOrEmpty()) fuente.draw(batch, tv, medioAncho - 420f, medioAlto - 20f, 400f, Align.right, false)
@@ -170,7 +170,7 @@ class ChispaGame(private val rutaBase: String, private val interno: Boolean) : A
     private fun dibujarTextoObjeto(o: Objeto) {
         val original = o.texto ?: ""
         val t = interprete?.reemplazar(original) ?: original
-        textos.dibujar(batch, base, TextoDef(t, o.x, o.y, o.color, o.tamTexto * o.escala, o.alinTexto, o.estiloTexto, o.fuenteTexto, 0f))
+        textos.dibujar(batch, base, TextoDef(t, o.x, o.y, o.color, o.tamTexto * o.escala, o.alinTexto, o.estiloTexto, o.fuenteTexto, 0f), escalaPantalla())
     }
 
     private fun imagenDe(o: Objeto): String? {
@@ -178,4 +178,6 @@ class ChispaGame(private val rutaBase: String, private val interno: Boolean) : A
         if (n == 0) return o.imagen
         return o.disfraces[((o.disfraz % n) + n) % n]
     }
+
+    private fun escalaPantalla(): Float = viewport.screenWidth.toFloat() / viewport.worldWidth
 }

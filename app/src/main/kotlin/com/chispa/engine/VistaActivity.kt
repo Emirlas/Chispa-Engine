@@ -44,8 +44,8 @@ class VistaActivity : Activity() {
 
         val fila = LinearLayout(this)
         fila.orientation = LinearLayout.HORIZONTAL
-        fila.addView(boton("Cuadricula") { lienzo.cuadricula = !lienzo.cuadricula })
-        fila.addView(boton("Duplicar") { lienzo.duplicar() })
+        fila.addView(boton("Grilla") { lienzo.cuadricula = !lienzo.cuadricula })
+        fila.addView(boton("Copiar") { lienzo.duplicar() })
         fila.addView(boton("Borrar") { lienzo.borrar() })
         fila.addView(boton("Capa -") { lienzo.capa(-1) })
         fila.addView(boton("Capa +") { lienzo.capa(1) })

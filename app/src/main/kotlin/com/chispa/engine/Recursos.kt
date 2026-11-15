@@ -17,7 +17,8 @@ class Recursos(private val base: FileHandle) {
         if (t == null) {
             try {
                 t = Texture(base.child("assets/imagenes/" + nombre))
-                t.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
+                val filtro = if (maxOf(t.width, t.height) <= 64) Texture.TextureFilter.Nearest else Texture.TextureFilter.Linear
+                t.setFilter(filtro, filtro)
                 texturas[nombre] = t
             } catch (ex: Exception) {
                 fallidos.add(nombre)
