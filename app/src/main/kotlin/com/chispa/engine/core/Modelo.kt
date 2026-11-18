@@ -45,7 +45,7 @@ class Objeto(
     val altoBase: Float,
     var x: Float,
     var y: Float,
-    val escala: Float,
+    var escala: Float,
     var rotacion: Float,
     var visible: Boolean,
     val capa: Int,

@@ -13,6 +13,10 @@ class Interprete(private val escena: Escena, inicial: Map<String, Float>) {
     init {
         ctx.variables.putAll(inicial)
         for (o in escena.objetos) {
+            declararTexto(o.texto)
+            for (s in o.scripts) recorrer(s.bloques)
+        }
+        for (o in escena.objetos) {
             for (s in o.scripts) {
                 if (s.evento == "al_iniciar") hilos.add(Hilo(o, s.bloques, ctx))
             }
@@ -20,8 +24,6 @@ class Interprete(private val escena: Escena, inicial: Map<String, Float>) {
     }
 
     fun actualizar(dt: Float) {
-        ctx.tocando = pendiente
-        pendiente = false
         ctx.tiempo += dt
         acumulador += dt
         if (acumulador > 0.25f) acumulador = 0.25f
@@ -34,7 +36,7 @@ class Interprete(private val escena: Escena, inicial: Map<String, Float>) {
     }
 
     fun apoyar(x: Float, y: Float, nuevo: Boolean) {
-        pendiente = true
+        ctx.tocando = true
         ctx.toqueX = x
         ctx.toqueY = y
         if (nuevo) alTocar(x, y)
@@ -108,6 +110,12 @@ class Interprete(private val escena: Escena, inicial: Map<String, Float>) {
 
     private fun despachar() {
         if (escena.objetos.any { it.eliminado }) {
+            for (x in escena.objetos) {
+                if (x.eliminado) {
+                    val sufijo = "|" + System.identityHashCode(x)
+                    colisionando.keys.removeAll { it.endsWith(sufijo) }
+                }
+            }
             escena.objetos.removeAll { it.eliminado }
             hilos.removeAll { it.objeto.eliminado }
         }
@@ -153,5 +161,29 @@ class Interprete(private val escena: Escena, inicial: Map<String, Float>) {
     fun definirPantalla(a: Float, h: Float) {
         ctx.ancho = a
         ctx.alto = h
+    }
+
+    fun soltar() {
+        ctx.tocando = false
+    }
+
+    private fun declarar(nombre: String) {
+        if (nombre.isNotEmpty() && !ctx.variables.containsKey(nombre)) ctx.variables[nombre] = 0f
+    }
+
+    private fun declararTexto(t: String?) {
+        if (t == null) return
+        for (m in Regex("\\{([^{}]+)\\}").findAll(t)) declarar(m.groupValues[1])
+    }
+
+    private fun recorrer(bloques: List<Bloque>) {
+        for (b in bloques) {
+            if (b.tipo == "asignar" || b.tipo == "cambiar") declarar(b.t("variable"))
+            if (b.tipo == "var") declarar(b.t("nombre"))
+            if (b.tipo == "mostrar_texto") declararTexto(b.t("texto"))
+            for (e in b.sub.values) recorrer(listOf(e))
+            recorrer(b.cuerpo)
+            recorrer(b.sino)
+        }
     }
 }

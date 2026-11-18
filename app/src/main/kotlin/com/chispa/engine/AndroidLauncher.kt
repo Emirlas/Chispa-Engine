@@ -18,7 +18,7 @@ class AndroidLauncher : AndroidApplication() {
         config.useImmersiveMode = true
         config.useAccelerometer = false
         config.useCompass = false
-        initialize(ChispaGame(if (interno) "juego" else "proyectos/" + nombre, interno), config)
+        initialize(ChispaGame(if (interno) "juego" else "proyectos/" + nombre, interno, intent.getStringExtra("escena")), config)
     }
 
     private fun esVertical(nombre: String, interno: Boolean): Boolean {

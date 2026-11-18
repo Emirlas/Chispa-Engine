@@ -5,7 +5,10 @@ import java.nio.ByteOrder
 
 object Axml {
 
+    val reemplazados = HashSet<String>()
+
     fun parchear(datos: ByteArray, cambios: Map<String, String>): ByteArray {
+        reemplazados.clear()
         val bb = ByteBuffer.wrap(datos).order(ByteOrder.LITTLE_ENDIAN)
         var pos = bb.getShort(2).toInt() and 0xFFFF
         while (pos + 8 <= datos.size) {
@@ -48,6 +51,7 @@ object Axml {
                     val b = nuevo.toByteArray(Charsets.UTF_8)
                     if (nuevo.length == texto.length && b.size == largo) {
                         for (j in b.indices) datos[p + j] = b[j]
+                        reemplazados.add(texto)
                     }
                 }
             } else {
@@ -62,6 +66,7 @@ object Axml {
                 val nuevo = cambios[sb.toString()]
                 if (nuevo != null && nuevo.length == largo) {
                     for (j in 0 until largo) bb.putShort(p + 2 * j, nuevo[j].code.toShort())
+                    reemplazados.add(sb.toString())
                 }
             }
         }

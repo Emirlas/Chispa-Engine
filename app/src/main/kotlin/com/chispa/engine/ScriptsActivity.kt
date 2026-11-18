@@ -29,8 +29,8 @@ class ScriptsActivity : Activity() {
     private val claves = arrayOf("num", "var", "azar", "suma", "resta", "mult", "div", "toque_x", "toque_y", "temporizador", "mayor", "menor", "igual", "tocando_pantalla", "tocando_objeto", "y", "o", "no")
     private val etiquetasExpr = arrayOf("Numero", "Variable", "Azar entre A y B", "Suma A + B", "Resta A - B", "Multiplicacion A x B", "Division A / B", "Posicion X del toque", "Posicion Y del toque", "Temporizador (segundos)", "Condicion: A mayor que B", "Condicion: A menor que B", "Condicion: A igual a B", "Condicion: tocando la pantalla", "Condicion: tocando un objeto", "Condicion: A y B", "Condicion: A o B", "Condicion: no A")
 
-    private val tipos = arrayOf("mover", "ir_a", "rotar", "esperar", "repetir", "por_siempre", "asignar", "cambiar", "si", "esperar_hasta", "mostrar_texto", "borrar_texto", "reproducir_sonido", "ir_a_escena", "detener_script", "enviar_mensaje", "siguiente_disfraz", "cambiar_disfraz", "crear_clon", "borrar_clon", "rebotar_borde", "mover_hacia", "mostrar", "ocultar")
-    private val nombres = arrayOf("Mover pasos", "Ir a x, y", "Rotar grados", "Esperar segundos", "Repetir veces", "Por siempre", "Asignar variable", "Cambiar variable", "Si / sino", "Esperar hasta que", "Mostrar texto", "Borrar texto", "Reproducir sonido", "Ir a escena", "Detener este script", "Enviar mensaje", "Siguiente disfraz", "Cambiar a disfraz numero", "Crear clon", "Borrar este clon", "Rebotar en el borde", "Mover hacia x, y", "Mostrar objeto", "Ocultar objeto")
+    private val tipos = arrayOf("mover", "ir_a", "rotar", "esperar", "repetir", "por_siempre", "asignar", "cambiar", "si", "esperar_hasta", "mostrar_texto", "borrar_texto", "reproducir_sonido", "ir_a_escena", "detener_script", "enviar_mensaje", "siguiente_disfraz", "cambiar_disfraz", "crear_clon", "borrar_clon", "rebotar_borde", "mover_hacia", "mostrar", "ocultar", "cambiar_escala", "fijar_escala")
+    private val nombres = arrayOf("Mover pasos", "Ir a x, y", "Rotar grados", "Esperar segundos", "Repetir veces", "Por siempre", "Asignar variable", "Cambiar variable", "Si / sino", "Esperar hasta que", "Mostrar texto", "Borrar texto", "Reproducir sonido", "Ir a escena", "Detener este script", "Enviar mensaje", "Siguiente disfraz", "Cambiar a disfraz numero", "Crear clon", "Borrar este clon", "Rebotar en el borde", "Mover hacia x, y", "Mostrar objeto", "Ocultar objeto", "Cambiar escala por", "Fijar escala a")
     private val condiciones = arrayOf("(dejar la condicion actual)", "Variable mayor que numero", "Variable menor que numero", "Variable igual a numero", "Tocando la pantalla", "Tocando objeto")
     private val numericos = mapOf(
         "mover" to listOf("pasos"), "ir_a" to listOf("x", "y"), "rotar" to listOf("grados"),
@@ -38,7 +38,9 @@ class ScriptsActivity : Activity() {
         "asignar" to listOf("valor"), "cambiar" to listOf("valor"),
         "mostrar_texto" to listOf("x", "y", "tamano"),
         "cambiar_disfraz" to listOf("numero"),
-        "mover_hacia" to listOf("x", "y", "pasos")
+        "mover_hacia" to listOf("x", "y", "pasos"),
+        "cambiar_escala" to listOf("valor"),
+        "fijar_escala" to listOf("valor")
     )
     private val textos = mapOf(
         "asignar" to listOf("variable"), "cambiar" to listOf("variable"),
@@ -156,6 +158,8 @@ class ScriptsActivity : Activity() {
         "rebotar_borde" -> "Rebotar en el borde"
         "mostrar" -> "Mostrar objeto"
         "ocultar" -> "Ocultar objeto"
+        "cambiar_escala" -> "Cambiar escala por " + expr(b.opt("valor"))
+        "fijar_escala" -> "Fijar escala a " + expr(b.opt("valor"))
         "mover_hacia" -> "Mover hacia x: " + expr(b.opt("x")) + " y: " + expr(b.opt("y")) + " (" + expr(b.opt("pasos")) + " pasos)"
         else -> b.optString("tipo")
     }
@@ -335,6 +339,8 @@ class ScriptsActivity : Activity() {
             "ir_a_escena" -> b.put("escena", "menu")
             "enviar_mensaje" -> b.put("mensaje", "inicio")
             "cambiar_disfraz" -> b.put("numero", 1)
+            "cambiar_escala" -> b.put("valor", 0.1)
+            "fijar_escala" -> b.put("valor", 1)
             "mover_hacia" -> {
                 b.put("x", 0)
                 b.put("y", 0)

@@ -20,7 +20,7 @@ import com.chispa.engine.core.Objeto
 import com.chispa.engine.core.TextoDef
 import com.chispa.engine.core.Proyecto
 
-class ChispaGame(private val rutaBase: String, private val interno: Boolean) : ApplicationAdapter() {
+class ChispaGame(private val rutaBase: String, private val interno: Boolean, private val escenaForzada: String? = null) : ApplicationAdapter() {
 
     private lateinit var camera: OrthographicCamera
     private lateinit var viewport: FitViewport
@@ -55,7 +55,7 @@ class ChispaGame(private val rutaBase: String, private val interno: Boolean) : A
         var alto = 720f
         try {
             val p = CargadorProyecto.cargarProyecto(base.child("proyecto.json"))
-            val e = CargadorProyecto.cargarEscena(base.child("escenas/" + p.escenaInicial + ".json"))
+            val e = CargadorProyecto.cargarEscena(base.child("escenas/" + (escenaForzada ?: p.escenaInicial) + ".json"))
             proyecto = p
             escena = e
             interprete = Interprete(e, p.variables)
@@ -76,15 +76,17 @@ class ChispaGame(private val rutaBase: String, private val interno: Boolean) : A
     }
 
     override fun render() {
-        interprete?.actualizar(Gdx.graphics.deltaTime)
-        interprete?.let { recursos.reproducir(it.sonidos()) }
-        val pedido = interprete?.escenaPendiente()
-        if (pedido != null) cambiarEscena(pedido)
         if (Gdx.input.isTouched) {
             toque.set(Gdx.input.x.toFloat(), Gdx.input.y.toFloat(), 0f)
             viewport.unproject(toque)
             interprete?.apoyar(toque.x, toque.y, Gdx.input.justTouched())
+        } else {
+            interprete?.soltar()
         }
+        interprete?.actualizar(Gdx.graphics.deltaTime)
+        interprete?.let { recursos.reproducir(it.sonidos()) }
+        val pedido = interprete?.escenaPendiente()
+        if (pedido != null) cambiarEscena(pedido)
         val e = escena
         val p = proyecto
         val msg = error

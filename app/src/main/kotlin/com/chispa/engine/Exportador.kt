@@ -100,7 +100,7 @@ object Exportador {
         sinFirmar.delete()
         firmado.delete()
         armar(apk, dirProy, sinFirmar, paquete, limpio)
-        firmar(sinFirmar, firmado)
+        firmar(sinFirmar, firmado, ctx.applicationInfo.minSdkVersion)
         val base = limpio.replace(Regex("[^A-Za-z0-9 _.-]"), "_").trim()
         val nombreArchivo = (if (base.isEmpty()) "juego" else base) + ".apk"
         val donde = guardar(ctx, firmado, nombreArchivo)
@@ -139,6 +139,7 @@ object Exportador {
             if (e.isDirectory || esFirma(n)) continue
             var datos = origen.getInputStream(e).use { it.readBytes() }
             if (n == "AndroidManifest.xml") datos = Axml.parchear(datos, cambios)
+            if (n == "AndroidManifest.xml" && !Axml.reemplazados.contains(PAQUETE_BASE)) throw IllegalStateException("No se pudo cambiar el nombre del paquete del juego: el manifest tiene otro formato.")
             if (n.startsWith("res/") && n.endsWith("ic_launcher_foreground.png") && File(proyecto, "icono.png").exists()) datos = File(proyecto, "icono.png").readBytes()
             val almacenado = e.method == ZipEntry.STORED
             val alin = if (!almacenado) 0 else if (n.endsWith(".so")) 16384 else 4
@@ -163,7 +164,7 @@ object Exportador {
         }
     }
 
-    private fun firmar(entrada: File, salida: File) {
+    private fun firmar(entrada: File, salida: File, minSdk: Int) {
         val ks = KeyStore.getInstance("AndroidKeyStore")
         ks.load(null)
         val alias = "chispa_exportador"
@@ -185,7 +186,7 @@ object Exportador {
         ApkSigner.Builder(listOf(firmante))
             .setInputApk(entrada)
             .setOutputApk(salida)
-            .setMinSdkVersion(26)
+            .setMinSdkVersion(minSdk)
             .setV1SigningEnabled(true)
             .setV2SigningEnabled(true)
             .setV3SigningEnabled(false)

@@ -81,6 +81,9 @@ class EditorActivity : Activity() {
         val botones3 = LinearLayout(this)
         botones3.addView(boton("Exportar APK (juego instalable)") { exportar() })
         raiz.addView(botones3)
+        val botones4 = LinearLayout(this)
+        botones4.addView(boton("Probar esta escena") { jugarEscena() })
+        raiz.addView(botones4)
         raiz.addView(botones)
 
         val scroll = ScrollView(this)
@@ -168,7 +171,7 @@ class EditorActivity : Activity() {
         val o = JSONObject()
         val n = escena.getJSONArray("objetos").length() + 1
         o.put("id", "obj_" + System.currentTimeMillis())
-        o.put("nombre", "Objeto " + n)
+        o.put("nombre", nombreUnico("Objeto " + n, o))
         o.put("color", "#FF8C1A")
         o.put("tamano", JSONObject().put("ancho", 100).put("alto", 100))
         o.put("x", 0)
@@ -318,7 +321,7 @@ class EditorActivity : Activity() {
             .setTitle("Objeto")
             .setView(scroll)
             .setPositiveButton("Guardar") { _, _ ->
-                o.put("nombre", nombre.text.toString().trim().ifEmpty { "Objeto" })
+                o.put("nombre", nombreUnico(nombre.text.toString().trim().ifEmpty { "Objeto" }, o))
                 o.put("x", leer(x, 0.0))
                 o.put("y", leer(y, 0.0))
                 o.put("tamano", JSONObject().put("ancho", maxOf(1.0, leer(ancho, 100.0))).put("alto", maxOf(1.0, leer(alto, 100.0))))
@@ -662,5 +665,30 @@ class EditorActivity : Activity() {
         } catch (ex: Exception) {
             ex.printStackTrace()
         }
+    }
+
+    private fun nombreUnico(base: String, actual: JSONObject): String {
+        val arr = escena.getJSONArray("objetos")
+        val usados = HashSet<String>()
+        for (i in 0 until arr.length()) {
+            val x = arr.getJSONObject(i)
+            if (x !== actual) usados.add(x.optString("nombre", ""))
+        }
+        var n = base
+        var i = 2
+        while (usados.contains(n)) {
+            n = base + " " + i
+            i++
+        }
+        return n
+    }
+
+    private fun jugarEscena() {
+        guardarEscena()
+        guardarProyecto()
+        val intento = Intent(this, AndroidLauncher::class.java)
+        intento.putExtra("proyecto", nombreProyecto)
+        intento.putExtra("escena", escenaId)
+        startActivity(intento)
     }
 }

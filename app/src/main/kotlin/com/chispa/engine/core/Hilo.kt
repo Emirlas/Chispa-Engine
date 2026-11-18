@@ -51,7 +51,7 @@ class Hilo(
             }
             val b = m.bloques[m.indice]
             m.indice++
-            if (ejecutar(b)) return
+            if (ejecutarSeguro(b)) return
         }
     }
 
@@ -120,6 +120,8 @@ class Hilo(
             "enviar_mensaje" -> ctx.mensajes.add(b.t("mensaje"))
             "siguiente_disfraz" -> objeto.disfraz = objeto.disfraz + 1
             "cambiar_disfraz" -> objeto.disfraz = valor(b, "numero").toInt() - 1
+            "cambiar_escala" -> objeto.escala = maxOf(0.05f, objeto.escala + valor(b, "valor"))
+            "fijar_escala" -> objeto.escala = maxOf(0.05f, valor(b, "valor"))
             "rebotar_borde" -> {
                 val mx = ctx.ancho / 2f - objeto.anchoBase * objeto.escala / 2f
                 val my = ctx.alto / 2f - objeto.altoBase * objeto.escala / 2f
@@ -235,6 +237,16 @@ class Hilo(
             Color.valueOf(s)
         } catch (ex: Exception) {
             Color.WHITE
+        }
+    }
+
+    private fun ejecutarSeguro(b: Bloque): Boolean {
+        return try {
+            ejecutar(b)
+        } catch (ex: Exception) {
+            android.util.Log.e("Chispa", "Error en el bloque " + b.tipo, ex)
+            pila.clear()
+            false
         }
     }
 }
