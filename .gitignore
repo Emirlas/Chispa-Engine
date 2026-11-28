@@ -1,6 +1,1 @@
-                                                                    .gradle/
-                                                                    build/
-                                                                    local.properties
-                                                                    *.iml
-                                                                    .idea/
-                                                                    app/libs/
+                                                                                                              grep -c "reproducir_musica\|detener_musica\|volumen_musica\|guardar_dato\|cargar_dato\nimar

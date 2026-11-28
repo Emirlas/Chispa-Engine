@@ -29,6 +29,7 @@ class Interprete(private val escena: Escena, inicial: Map<String, Float>) {
         if (acumulador > 0.25f) acumulador = 0.25f
         while (acumulador >= PASO) {
             for (h in hilos) h.avanzar(PASO)
+            animar()
             acumulador -= PASO
         }
         hilos.removeAll { it.terminado }
@@ -178,12 +179,44 @@ class Interprete(private val escena: Escena, inicial: Map<String, Float>) {
 
     private fun recorrer(bloques: List<Bloque>) {
         for (b in bloques) {
-            if (b.tipo == "asignar" || b.tipo == "cambiar") declarar(b.t("variable"))
+            if (b.tipo == "asignar" || b.tipo == "cambiar" || b.tipo == "cargar_dato") declarar(b.t("variable"))
             if (b.tipo == "var") declarar(b.t("nombre"))
             if (b.tipo == "mostrar_texto") declararTexto(b.t("texto"))
             for (e in b.sub.values) recorrer(listOf(e))
             recorrer(b.cuerpo)
             recorrer(b.sino)
         }
+    }
+
+    private val relojes = HashMap<String, Float>()
+
+    private fun animar() {
+        for (o in escena.objetos) {
+            if (o.animIntervalo > 0f) {
+                o.animAcum += PASO
+                if (o.animAcum >= o.animIntervalo) {
+                    o.animAcum -= o.animIntervalo
+                    o.disfraz = o.disfraz + 1
+                }
+            }
+            for (s in o.scripts) {
+                if (s.evento != "cada_n_segundos") continue
+                val clave = System.identityHashCode(s).toString() + "|" + System.identityHashCode(o)
+                val t = (relojes[clave] ?: 0f) + PASO
+                val intervalo = maxOf(0.05f, s.param.toFloatOrNull() ?: 1f)
+                if (t >= intervalo) {
+                    relojes[clave] = t - intervalo
+                    lanzar(o, s)
+                } else {
+                    relojes[clave] = t
+                }
+            }
+        }
+    }
+
+    fun musica(): MutableList<String> = ctx.musica
+
+    fun definirAlmacen(a: Almacen) {
+        ctx.almacen = a
     }
 }

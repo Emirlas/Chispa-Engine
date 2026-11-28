@@ -9,6 +9,8 @@ class Contexto(val objetos: List<Objeto>) {
     val sonidos = ArrayList<String>()
     val mensajes = ArrayList<String>()
     val clones = ArrayList<Objeto>()
+    val musica = ArrayList<String>()
+    var almacen: Almacen? = null
     var tiempo = 0f
     var ancho = 1280f
     var alto = 720f

@@ -60,6 +60,7 @@ class ChispaGame(private val rutaBase: String, private val interno: Boolean, pri
             escena = e
             interprete = Interprete(e, p.variables)
             interprete?.definirPantalla(p.ancho, p.alto)
+            interprete?.definirAlmacen(recursos)
             ancho = p.ancho
             alto = p.alto
         } catch (ex: Exception) {
@@ -85,6 +86,10 @@ class ChispaGame(private val rutaBase: String, private val interno: Boolean, pri
         }
         interprete?.actualizar(Gdx.graphics.deltaTime)
         interprete?.let { recursos.reproducir(it.sonidos()) }
+        interprete?.let { ip ->
+            for (o in ArrayList(ip.musica())) recursos.ordenMusica(o)
+            ip.musica().clear()
+        }
         val pedido = interprete?.escenaPendiente()
         if (pedido != null) cambiarEscena(pedido)
         val e = escena
@@ -163,6 +168,7 @@ class ChispaGame(private val rutaBase: String, private val interno: Boolean, pri
             escena = nueva
             interprete = Interprete(nueva, ip.variablesActuales())
             interprete?.definirPantalla(proyecto?.ancho ?: 1280f, proyecto?.alto ?: 720f)
+            interprete?.definirAlmacen(recursos)
         } catch (ex: Exception) {
             error = "No se pudo abrir la escena " + nombre + ": " + ex.toString()
             interprete = null
@@ -182,4 +188,12 @@ class ChispaGame(private val rutaBase: String, private val interno: Boolean, pri
     }
 
     private fun escalaPantalla(): Float = viewport.screenWidth.toFloat() / viewport.worldWidth
+
+    override fun pause() {
+        recursos.pausar(true)
+    }
+
+    override fun resume() {
+        recursos.pausar(false)
+    }
 }

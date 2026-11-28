@@ -120,6 +120,16 @@ class Hilo(
             "enviar_mensaje" -> ctx.mensajes.add(b.t("mensaje"))
             "siguiente_disfraz" -> objeto.disfraz = objeto.disfraz + 1
             "cambiar_disfraz" -> objeto.disfraz = valor(b, "numero").toInt() - 1
+            "reproducir_musica" -> ctx.musica.add("play:" + b.t("musica"))
+            "detener_musica" -> ctx.musica.add("stop")
+            "volumen_musica" -> ctx.musica.add("vol:" + (valor(b, "valor") / 100f).coerceIn(0f, 1f))
+            "guardar_dato" -> ctx.almacen?.guardar(b.t("clave"), valor(b, "valor"))
+            "cargar_dato" -> {
+                val v = ctx.almacen?.cargar(b.t("clave"))
+                if (v != null) ctx.variables[b.t("variable")] = v
+            }
+            "animar_disfraces" -> objeto.animIntervalo = maxOf(0.02f, valor(b, "segundos"))
+            "detener_animacion" -> objeto.animIntervalo = 0f
             "cambiar_escala" -> objeto.escala = maxOf(0.05f, objeto.escala + valor(b, "valor"))
             "fijar_escala" -> objeto.escala = maxOf(0.05f, valor(b, "valor"))
             "rebotar_borde" -> {

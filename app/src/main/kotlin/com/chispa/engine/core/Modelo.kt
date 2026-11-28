@@ -51,7 +51,9 @@ class Objeto(
     val capa: Int,
     val scripts: List<Script>,
     var esClon: Boolean = false,
-    var eliminado: Boolean = false
+    var eliminado: Boolean = false,
+    var animIntervalo: Float = 0f,
+    var animAcum: Float = 0f
 )
 
 class Escena(
