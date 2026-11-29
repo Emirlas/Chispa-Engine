@@ -23,6 +23,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
+import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -207,27 +208,6 @@ class EditorActivity : Activity() {
         startActivity(intento)
     }
 
-    private fun elegirEscena() {
-        val ids = escenasDisponibles()
-        val items = ArrayList<String>(ids)
-        items.add("+ Nueva escena")
-        items.add("Usar esta escena como inicial")
-        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle("Escenas")
-            .setItems(items.toTypedArray()) { _, cual ->
-                if (cual < ids.size) {
-                    escenaId = ids[cual]
-                    cargarEscena()
-                    refrescar()
-                } else if (cual == ids.size) {
-                    nuevaEscena()
-                } else {
-                    proyecto.put("escenaInicial", escenaId)
-                    guardarProyecto()
-                }
-            }
-            .show()
-    }
 
     private fun nuevaEscena() {
         val campo = EditText(this)
@@ -690,5 +670,194 @@ class EditorActivity : Activity() {
         intento.putExtra("proyecto", nombreProyecto)
         intento.putExtra("escena", escenaId)
         startActivity(intento)
+    }
+
+    private fun elegirEscena() {
+        val ids = escenasDisponibles()
+        val items = ArrayList<String>(ids)
+        items.add("+ Nueva escena")
+        items.add("Usar esta escena como inicial")
+        items.add("Administrar escenas...")
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Escenas")
+            .setItems(items.toTypedArray()) { _, cual ->
+                if (cual < ids.size) {
+                    escenaId = ids[cual]
+                    cargarEscena()
+                    refrescar()
+                } else if (cual == ids.size) {
+                    nuevaEscena()
+                } else if (cual == ids.size + 1) {
+                    proyecto.put("escenaInicial", escenaId)
+                    guardarProyecto()
+                } else {
+                    administrarEscenas()
+                }
+            }
+            .show()
+    }
+
+    private fun administrarEscenas() {
+        val ids = escenasDisponibles()
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Administrar escena...")
+            .setItems(ids.toTypedArray()) { _, cual -> opcionesEscena(ids[cual]) }
+            .show()
+    }
+
+    private fun opcionesEscena(id: String) {
+        val marca = if (id == proyecto.optString("escenaInicial", "")) " (inicial)" else ""
+        val opciones = arrayOf("Renombrar", "Duplicar", "Borrar")
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle(id + marca)
+            .setItems(opciones) { _, cual ->
+                if (cual == 0) {
+                    pedirNuevoNombreEscena(id)
+                } else if (cual == 1) {
+                    duplicarEscena(id)
+                } else {
+                    confirmarBorrarEscena(id)
+                }
+            }
+            .show()
+    }
+
+    private fun pedirNuevoNombreEscena(id: String) {
+        val campo = EditText(this)
+        campo.setTextColor(Color.WHITE)
+        campo.setText(id)
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Renombrar escena")
+            .setMessage("Tambien se actualizan los bloques Ir a escena que la usan. Solo minusculas, numeros y guion bajo.")
+            .setView(campo)
+            .setPositiveButton("Renombrar") { _, _ ->
+                renombrarEscena(id, campo.text.toString())
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun idLimpio(base: String): String {
+        val b = base.trim().lowercase().replace(Regex("[^a-z0-9_]"), "_")
+        return if (b.isEmpty()) "escena" else b
+    }
+
+    private fun idLibre(base: String): String {
+        var id = base
+        var n = 2
+        while (File(dir, "escenas/" + id + ".json").exists()) {
+            id = base + "_" + n
+            n++
+        }
+        return id
+    }
+
+    private fun renombrarEscena(vieja: String, deseado: String) {
+        val limpio = idLimpio(deseado)
+        if (limpio == vieja) return
+        guardarEscena()
+        val origen = File(dir, "escenas/" + vieja + ".json")
+        if (!origen.exists()) return
+        val nuevo = idLibre(limpio)
+        val destino = File(dir, "escenas/" + nuevo + ".json")
+        origen.renameTo(destino)
+        actualizarReferencias(vieja, nuevo)
+        val j = JSONObject(destino.readText())
+        j.put("id", nuevo)
+        destino.writeText(j.toString(2))
+        if (proyecto.optString("escenaInicial", "") == vieja) proyecto.put("escenaInicial", nuevo)
+        guardarProyecto()
+        if (escenaId == vieja) escenaId = nuevo
+        cargarEscena()
+        refrescar()
+    }
+
+    private fun actualizarReferencias(vieja: String, nuevo: String) {
+        val archivos = File(dir, "escenas").listFiles() ?: return
+        for (f in archivos) {
+            if (!f.name.endsWith(".json")) continue
+            val j = JSONObject(f.readText())
+            if (reemplazarEscena(j, vieja, nuevo)) f.writeText(j.toString(2))
+        }
+    }
+
+    private fun reemplazarEscena(nodo: Any?, vieja: String, nuevo: String): Boolean {
+        var cambio = false
+        if (nodo is JSONObject) {
+            if (nodo.optString("tipo", "") == "ir_a_escena" && nodo.optString("escena", "") == vieja) {
+                nodo.put("escena", nuevo)
+                cambio = true
+            }
+            val claves = nodo.keys()
+            while (claves.hasNext()) {
+                if (reemplazarEscena(nodo.opt(claves.next()), vieja, nuevo)) cambio = true
+            }
+        } else if (nodo is JSONArray) {
+            for (i in 0 until nodo.length()) {
+                if (reemplazarEscena(nodo.opt(i), vieja, nuevo)) cambio = true
+            }
+        }
+        return cambio
+    }
+
+    private fun contarReferencias(id: String): Int {
+        val archivos = File(dir, "escenas").listFiles() ?: return 0
+        var total = 0
+        for (f in archivos) {
+            if (f.name.endsWith(".json")) total += contarEscena(JSONObject(f.readText()), id)
+        }
+        return total
+    }
+
+    private fun contarEscena(nodo: Any?, id: String): Int {
+        var n = 0
+        if (nodo is JSONObject) {
+            if (nodo.optString("tipo", "") == "ir_a_escena" && nodo.optString("escena", "") == id) n++
+            val claves = nodo.keys()
+            while (claves.hasNext()) n += contarEscena(nodo.opt(claves.next()), id)
+        } else if (nodo is JSONArray) {
+            for (i in 0 until nodo.length()) n += contarEscena(nodo.opt(i), id)
+        }
+        return n
+    }
+
+    private fun duplicarEscena(id: String) {
+        guardarEscena()
+        val origen = File(dir, "escenas/" + id + ".json")
+        if (!origen.exists()) return
+        val nuevo = idLibre(id + "_copia")
+        val j = JSONObject(origen.readText())
+        j.put("id", nuevo)
+        File(dir, "escenas/" + nuevo + ".json").writeText(j.toString(2))
+        escenaId = nuevo
+        cargarEscena()
+        refrescar()
+    }
+
+    private fun confirmarBorrarEscena(id: String) {
+        if (escenasDisponibles().size <= 1) {
+            Toast.makeText(this, "No se puede borrar la unica escena", Toast.LENGTH_LONG).show()
+            return
+        }
+        val refs = contarReferencias(id)
+        val aviso = if (refs > 0) " Hay " + refs + " bloque(s) Ir a escena que apuntan a ella." else ""
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("Borrar escena")
+            .setMessage("Se va a borrar " + id + " para siempre." + aviso + " Seguro?")
+            .setPositiveButton("Borrar") { _, _ ->
+                File(dir, "escenas/" + id + ".json").delete()
+                val restantes = escenasDisponibles()
+                if (proyecto.optString("escenaInicial", "") == id) {
+                    proyecto.put("escenaInicial", restantes[0])
+                    guardarProyecto()
+                }
+                if (escenaId == id) {
+                    escenaId = restantes[0]
+                    cargarEscena()
+                    refrescar()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 }

@@ -10,6 +10,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.View
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import kotlin.math.atan2
@@ -282,6 +283,7 @@ class LienzoView(
                     }
                     alSeleccionar(golpe)
                 }
+                if (modo != 0) instantanea()
                 invalidate()
             }
 
@@ -319,6 +321,7 @@ class LienzoView(
 
     fun duplicar() {
         val sel = seleccionado ?: return
+        instantanea()
         val copia = JSONObject(sel.toString())
         copia.put("id", "obj_" + System.currentTimeMillis())
         copia.put("nombre", sel.optString("nombre", "Objeto") + " copia")
@@ -333,6 +336,7 @@ class LienzoView(
 
     fun borrar() {
         val sel = seleccionado ?: return
+        instantanea()
         val arr = escena.getJSONArray("objetos")
         for (i in 0 until arr.length()) {
             if (arr.getJSONObject(i) === sel) {
@@ -348,6 +352,7 @@ class LienzoView(
 
     fun capa(d: Int) {
         val sel = seleccionado ?: return
+        instantanea()
         sel.put("capa", sel.optInt("capa", 0) + d)
         alGuardar()
         alSeleccionar(sel)
@@ -358,5 +363,22 @@ class LienzoView(
         val d = o.optJSONArray("disfraces")
         if (d != null && d.length() > 0) return d.optString(0, "")
         return o.optString("imagen", "")
+    }
+
+    private val historial = ArrayList<String>()
+
+    private fun instantanea() {
+        historial.add(escena.getJSONArray("objetos").toString())
+        if (historial.size > 20) historial.removeAt(0)
+    }
+
+    fun deshacer() {
+        if (historial.isEmpty()) return
+        val ultimo = historial.removeAt(historial.size - 1)
+        escena.put("objetos", JSONArray(ultimo))
+        seleccionado = null
+        alGuardar()
+        alSeleccionar(null)
+        invalidate()
     }
 }
